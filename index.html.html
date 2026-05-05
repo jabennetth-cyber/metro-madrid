@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metro Madrid · Asistente Accesible</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --rojo: #C60B1E;
+  --negro: #111111;
+  --blanco: #FFFFFF;
+  --gris-claro: #F4F3F0;
+  --gris-medio: #E0DED8;
+  --gris-texto: #666660;
+  --azul-transfer: #0068A8;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--gris-claro);
+  color: var(--negro);
+  min-height: 100vh;
+}
+
+/* ─── HEADER ─── */
+.hdr {
+  background: var(--rojo);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 14px;
+  border-bottom: 4px solid var(--negro);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo-metro {
+  flex-shrink: 0;
+}
+
+.hdr-text { flex: 1; }
+.hdr-text h1 { font-size: 17px; font-weight: 700; color: #fff; letter-spacing: 0.3px; }
+.hdr-text p { font-size: 11px; color: rgba(255,255,255,0.72); font-weight: 400; margin-top: 1px; }
+
+.hdr-station {
+  background: var(--negro);
+  border-radius: 5px;
+  padding: 5px 14px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.hdr-station .lbl { font-size: 9px; color: #888; text-transform: uppercase; letter-spacing: 1.2px; }
+.hdr-station .nom { font-size: 15px; font-weight: 700; color: #fff; }
+.hdr-station .l3b {
+  display: inline-block;
+  background: #FFD700;
+  color: #111;
+  font-size: 10px;
+  font-weight: 700;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  line-height: 20px;
+  text-align: center;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+/* ─── HERO BÚSQUEDA ─── */
+.hero {
+  background: var(--negro);
+  padding: 32px 24px 28px;
+  border-bottom: 4px solid var(--rojo);
+}
+
+.hero-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: rgba(255,255,255,0.45);
+  margin-bottom: 10px;
+}
+
+.hero-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 18px;
+  line-height: 1.15;
+}
+
+.hero-title span { color: #FFD700; }
+
+.search-wrap {
+  position: relative;
+  max-width: 640px;
+}
+
+.search-inp {
+  width: 100%;
+  padding: 16px 20px;
+  font-size: 20px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  background: #fff;
+  border: 3px solid #fff;
+  border-radius: 6px;
+  color: var(--negro);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.search-inp:focus { border-color: #FFD700; }
+.search-inp::placeholder { color: #aaa; font-weight: 400; }
+
+.search-dd {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0; right: 0;
+  background: #fff;
+  border: 3px solid var(--negro);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  z-index: 200;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.search-dd.open { display: block; }
+
+.dd-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  cursor: pointer;
+  border-bottom: 1px solid #eee;
+  transition: background 0.1s;
+}
+.dd-item:hover { background: var(--gris-claro); }
+.dd-item:last-child { border-bottom: none; }
+
+.dd-name { font-size: 15px; font-weight: 700; color: var(--negro); flex: 1; }
+.dd-line {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 3px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.sel-dest {
+  display: none;
+  margin-top: 12px;
+  background: rgba(255,255,255,0.08);
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 5px;
+  padding: 10px 16px;
+  max-width: 640px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+}
+.sel-dest.show { display: flex; }
+.sel-dest .sd-lbl { font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.8px; }
+.sel-dest .sd-nom { font-size: 17px; font-weight: 700; color: #FFD700; }
+.btn-ruta {
+  margin-left: auto;
+  background: var(--rojo);
+  border: none;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 14px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  padding: 10px 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+  transition: background 0.15s;
+}
+.btn-ruta:hover { background: #a00818; }
+
+/* ─── GRID CUERPO ─── */
+.body-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--gris-medio);
+}
+
+/* ─── PANEL ─── */
+.panel {
+  padding: 20px;
+  border-right: 1px solid var(--gris-medio);
+}
+.panel:last-child { border-right: none; }
+
+.panel-hd {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--rojo);
+  border-bottom: 2px solid var(--rojo);
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+}
+
+/* ─── POI ─── */
+.poi-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--gris-medio);
+}
+.poi-row:last-child { border-bottom: none; }
+
+.poi-ico {
+  width: 34px; height: 34px;
+  background: var(--negro);
+  border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.poi-txt { flex: 1; min-width: 0; }
+.poi-nom { font-size: 13px; font-weight: 700; color: var(--negro); }
+.poi-tip { font-size: 11px; color: var(--gris-texto); margin-top: 1px; }
+.poi-dis { font-size: 13px; font-weight: 700; color: var(--rojo); white-space: nowrap; }
+
+/* ─── RUTA ─── */
+.ruta-sec {
+  background: #fff;
+  border-top: 3px solid var(--negro);
+  padding: 20px 24px;
+  display: none;
+}
+.ruta-sec.visible { display: block; }
+
+.ruta-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.ruta-titulo { font-size: 16px; font-weight: 700; color: var(--negro); }
+
+.rbadge {
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.rbadge.ok { background: var(--negro); color: #fff; }
+.rbadge.tm { background: var(--rojo); color: #fff; }
+.rbadge.acc { background: #0068A8; color: #fff; }
+
+.steps { display: flex; flex-direction: column; gap: 0; }
+
+.step {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.step-izq {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 40px;
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--negro);
+  background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.dot.s { background: var(--negro); color: #fff; border-color: var(--negro); }
+.dot.e { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+.dot.t { background: #fff; border-color: var(--azul-transfer); color: var(--azul-transfer); font-size: 13px; }
+.dot.m { background: #fff; border-color: #bbb; color: #bbb; font-size: 10px; }
+
+.conector {
+  width: 3px;
+  flex: 1;
+  min-height: 14px;
+  background: #ddd;
+  margin: 2px 0;
+}
+.conector.tc { background: var(--azul-transfer); }
+
+.step-cuerpo {
+  padding: 2px 0 16px 14px;
+  flex: 1;
+}
+.step-cuerpo.last { padding-bottom: 2px; }
+
+.step-nom { font-size: 14px; font-weight: 700; color: var(--negro); }
+.step-det { font-size: 12px; color: #555; margin-top: 2px; line-height: 1.55; }
+
+.transfer-card {
+  background: #EAF3FF;
+  border: 2px solid var(--azul-transfer);
+  border-radius: 5px;
+  padding: 10px 12px;
+  margin-top: 8px;
+}
+.tc-head {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--azul-transfer);
+  margin-bottom: 7px;
+}
+.tc-fila {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0a3a5e;
+  line-height: 1.4;
+}
+.tc-fila:last-child { margin-bottom: 0; }
+.tc-ico { flex-shrink: 0; margin-top: 1px; }
+
+/* ─── DESTINO POIS ─── */
+.dest-pois {
+  margin-top: 20px;
+  background: var(--gris-claro);
+  border-radius: 5px;
+  border: 1px solid var(--gris-medio);
+  padding: 12px 14px;
+}
+.dp-hd {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--gris-texto);
+  margin-bottom: 10px;
+}
+.dp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--gris-medio);
+}
+.dp-row:last-child { border-bottom: none; }
+.dp-ico { width: 26px; height: 26px; background: var(--negro); border-radius: 3px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.dp-nom { font-size: 12px; font-weight: 700; flex: 1; }
+.dp-dis { font-size: 12px; font-weight: 700; color: var(--rojo); }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: #eee; }
+::-webkit-scrollbar-thumb { background: #bbb; border-radius: 2px; }
+
+@media (max-width: 680px) {
+  .body-grid { grid-template-columns: 1fr; }
+  .panel { border-right: none; border-bottom: 1px solid var(--gris-medio); }
+  .hero-title { font-size: 22px; }
+  .search-inp { font-size: 17px; padding: 13px 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="logo-metro">
+    <svg width="44" height="44" viewBox="0 0 44 44">
+      <rect width="44" height="44" rx="4" fill="#fff"/>
+      <rect x="3" y="3" width="38" height="38" rx="3" fill="#C60B1E"/>
+      <text x="22" y="30" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="900" text-anchor="middle" fill="#fff">M</text>
+      <rect x="6" y="33" width="32" height="3.5" rx="1.75" fill="#fff"/>
+    </svg>
+  </div>
+  <div class="hdr-text">
+    <h1>Metro Madrid · Asistente Accesible</h1>
+    <p>Rutas sin escaleras · Ascensores en todos los transbordos</p>
+  </div>
+  <div class="hdr-station">
+    <div class="lbl">Usted está en</div>
+    <div class="nom">Embajadores <span class="l3b">3</span></div>
+  </div>
+</header>
+
+<!-- HERO BÚSQUEDA -->
+<section class="hero">
+  <div class="hero-label">Asistente de navegación</div>
+  <h2 class="hero-title">¿A qué estación<br><span>quiere ir hoy?</span></h2>
+  <div class="search-wrap">
+    <input class="search-inp" type="text" id="sInp" placeholder="Escriba el nombre de la estación..." autocomplete="off" />
+    <div class="search-dd" id="sDd"></div>
+  </div>
+  <div class="sel-dest" id="selDest">
+    <div>
+      <div class="sd-lbl">Destino seleccionado</div>
+      <div class="sd-nom" id="sdNom">—</div>
+    </div>
+    <button class="btn-ruta" onclick="calcRuta()">Ver ruta accesible →</button>
+  </div>
+</section>
+
+<!-- GRID INFO LOCAL -->
+<div class="body-grid">
+  <div class="panel">
+    <div class="panel-hd">Servicios cercanos · Embajadores</div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="8.5" y="1" width="3" height="18" fill="#fff"/><rect x="1" y="8.5" width="18" height="3" fill="#fff"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">H. Gregorio Marañón</div><div class="poi-tip">Hospital · Urgencias 24h</div></div>
+      <div class="poi-dis">1,2 km</div>
+    </div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="8.5" y="2" width="3" height="16" fill="#fff"/><rect x="2" y="8.5" width="16" height="3" fill="#fff"/><circle cx="10" cy="10" r="8" stroke="#fff" stroke-width="1.5" fill="none"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">Farmacia Embajadores</div><div class="poi-tip">Farmacia · Abierta ahora</div></div>
+      <div class="poi-dis">80 m</div>
+    </div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="8.5" y="2" width="3" height="16" fill="#fff"/><rect x="2" y="8.5" width="16" height="3" fill="#fff"/><circle cx="10" cy="10" r="8" stroke="#fff" stroke-width="1.5" fill="none"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">Farmacia de Guardia</div><div class="poi-tip">Farmacia · 24 horas</div></div>
+      <div class="poi-dis">320 m</div>
+    </div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="6" r="3" fill="none" stroke="#fff" stroke-width="1.5"/><rect x="3" y="11" width="14" height="8" rx="1" stroke="#fff" stroke-width="1.5" fill="none"/><rect x="6.5" y="13.5" width="7" height="1.5" fill="#fff"/><rect x="6.5" y="16" width="7" height="1.5" fill="#fff"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">Comisaría Distrito Centro</div><div class="poi-tip">Policía Nacional</div></div>
+      <div class="poi-dis">550 m</div>
+    </div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="7.5" width="16" height="11" rx="1" stroke="#fff" stroke-width="1.5" fill="none"/><path d="M6 7.5V5a4 4 0 018 0v2.5" stroke="#fff" stroke-width="1.5" fill="none"/><circle cx="10" cy="13" r="1.5" fill="#fff"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">Mercadona Lavapiés</div><div class="poi-tip">Supermercado</div></div>
+      <div class="poi-dis">200 m</div>
+    </div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="4.5" stroke="#fff" stroke-width="1.5" fill="none"/><line x1="10" y1="11.5" x2="10" y2="18" stroke="#fff" stroke-width="2"/><line x1="5" y1="18" x2="15" y2="18" stroke="#fff" stroke-width="1.5"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">Parque de las Vistillas</div><div class="poi-tip">Parque municipal · Accesible</div></div>
+      <div class="poi-dis">900 m</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hd">Accesibilidad en esta estación</div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="4" y="2" width="12" height="16" rx="1" stroke="#fff" stroke-width="1.5" fill="none"/><rect x="7" y="6" width="6" height="5" rx="0.5" fill="none" stroke="#fff" stroke-width="1.5"/><rect x="8.5" y="13" width="3" height="3" fill="#fff"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">Ascensor disponible</div><div class="poi-tip">Calle → Andén L3 · Operativo</div></div>
+      <div class="poi-dis" style="color:#228B22">✓ OK</div>
+    </div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="14" width="16" height="4" rx="1" fill="#fff"/><rect x="2" y="9" width="16" height="4" rx="1" fill="none" stroke="#fff" stroke-width="1.5"/><rect x="2" y="4" width="16" height="4" rx="1" fill="none" stroke="#fff" stroke-width="1.2"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">Acceso sin escaleras</div><div class="poi-tip">Entrada Casa de Baños · Rampa</div></div>
+      <div class="poi-dis" style="color:#228B22">✓ OK</div>
+    </div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="6" r="3" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M6 11h8l-1 7H7l-1-7z" stroke="#fff" stroke-width="1.5" fill="none"/><line x1="10" y1="11" x2="10" y2="18" stroke="#fff" stroke-width="1.5"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">Personal de asistencia</div><div class="poi-tip">Taquilla · Lunes a Domingo</div></div>
+      <div class="poi-dis" style="color:#228B22">✓ OK</div>
+    </div>
+    <div class="poi-row">
+      <div class="poi-ico"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="8" width="14" height="10" rx="1" stroke="#fff" stroke-width="1.5" fill="none"/><path d="M7 8V6a3 3 0 016 0v2" stroke="#fff" stroke-width="1.5" fill="none"/><circle cx="10" cy="13" r="1.5" fill="#fff"/></svg></div>
+      <div class="poi-txt"><div class="poi-nom">Taquilla accesible</div><div class="poi-tip">Altura adaptada · Braille</div></div>
+      <div class="poi-dis" style="color:#228B22">✓ OK</div>
+    </div>
+    <div style="margin-top:14px; background:#EAF3FF; border-left:3px solid #0068A8; padding:10px 12px; border-radius:0 4px 4px 0;">
+      <div style="font-size:11px; font-weight:700; color:#0068A8; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:4px;">Línea 3 · Embajadores</div>
+      <div style="font-size:12px; color:#0a3a5e; line-height:1.5;">Dirección <strong>Moncloa</strong>: 4 paradas<br>Dirección <strong>Villaverde Alto</strong>: 11 paradas</div>
+    </div>
+  </div>
+</div>
+
+<!-- SECCIÓN DE RUTA -->
+<div class="ruta-sec" id="rutaSec">
+  <div class="ruta-hd">
+    <div class="ruta-titulo" id="rTit">Ruta accesible</div>
+    <span class="rbadge ok">Sin escaleras</span>
+    <span class="rbadge acc">Ascensor garantizado</span>
+    <span class="rbadge tm" id="rTm">— min</span>
+  </div>
+  <div class="steps" id="stepsDiv"></div>
+  <div class="dest-pois" id="destPois" style="display:none">
+    <div class="dp-hd">Servicios en destino</div>
+    <div id="dpList"></div>
+  </div>
+</div>
+
+<script>
+// ─── DATOS: RED COMPLETA METRO MADRID ───
+// Estructura de rutas accesibles desde Embajadores (L3)
+// Cada estación tiene: nombre, líneas, color principal, tiempo estimado (accesible), 
+// y steps detallados de la ruta accesible
+
+const POIS_ICONS = {
+  h: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="6.5" y="1" width="2" height="13" fill="#fff"/><rect x="1" y="6.5" width="13" height="2" fill="#fff"/></svg>',
+  f: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="6.5" y="1.5" width="2" height="12" fill="#fff"/><rect x="1.5" y="6.5" width="12" height="2" fill="#fff"/><circle cx="7.5" cy="7.5" r="6" stroke="#fff" stroke-width="1.2" fill="none"/></svg>',
+  p: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="4.5" r="2.2" stroke="#fff" stroke-width="1.2" fill="none"/><rect x="2" y="8" width="11" height="6.5" rx="1" stroke="#fff" stroke-width="1.2" fill="none"/><rect x="5" y="10" width="5" height="1.2" fill="#fff"/></svg>',
+  s: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="1.5" y="6" width="12" height="8" rx="1" stroke="#fff" stroke-width="1.2" fill="none"/><path d="M4.5 6V4a3 3 0 016 0v2" stroke="#fff" stroke-width="1.2" fill="none"/><circle cx="7.5" cy="10" r="1.2" fill="#fff"/></svg>',
+  r: '<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="5" r="3.5" stroke="#fff" stroke-width="1.2" fill="none"/><line x1="7.5" y1="8.5" x2="7.5" y2="14" stroke="#fff" stroke-width="1.5"/><line x1="4" y1="14" x2="11" y2="14" stroke="#fff" stroke-width="1.2"/></svg>'
+};
+
+function tcSVG(t){
+  if(t==='asc') return '<svg class="tc-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="3" y="1" width="8" height="12" rx="2" stroke="#0068A8" stroke-width="1.5" fill="none"/><rect x="5" y="4" width="4" height="5" rx="0.4" fill="#0068A8"/><rect x="5.5" y="2.5" width="3" height="1.2" fill="#0068A8"/></svg>';
+  if(t==='dir') return '<svg class="tc-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#0068A8" stroke-width="1.5" fill="none"/><path d="M4.5 7l2.5 2.5 4-4" stroke="#0068A8" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>';
+  if(t==='and') return '<svg class="tc-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="3" width="12" height="9" rx="1" stroke="#0068A8" stroke-width="1.5" fill="none"/><path d="M4 3V1.5m6 1.5V1.5" stroke="#0068A8" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  return '<svg class="tc-ico" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#0068A8" stroke-width="1.5" fill="none"/><line x1="7" y1="4" x2="7" y2="7.5" stroke="#0068A8" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="10" r="0.8" fill="#0068A8"/></svg>';
+}
+
+// COLORES DE LÍNEA
+const LC = {
+  L1:'#009FE3', L2:'#C60B1E', L3:'#FFD700', L4:'#A05000',
+  L5:'#92C900', L6:'#888888', L7:'#F59C00', L8:'#F59C00',
+  L9:'#9B59B6', L10:'#0068A8', L11:'#007040', L12:'#A8B400',
+  R:'#0068A8', ML1:'#F59C00', ML2:'#A05000', ML3:'#007040'
+};
+function lc(l){ return LC[l] || '#555'; }
+function ltxt(l){ return (l==='L3'||l==='L12') ? '#111':'#fff'; }
+
+// ─── BASE DE ESTACIONES ───
+// Red completa con ruta accesible desde Embajadores
+const ESTACIONES = [
+  // LÍNEA 1
+  {n:"Pinar de Chamartín",ls:["L1"],t:32,pois:[{c:'h',n:"Clínica Cemtro",d:"800 m"},{c:'f',n:"Farmacia Arturo Soria",d:"120 m"},{c:'r',n:"Parque Juan Carlos I",d:"1,2 km"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nTome el ascensor hasta el andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Siga 'Correspondencia L1' — ascensor disponible en pasillo principal",dir:"Línea 1 · Dirección Pinar de Chamartín",and:"Planta -2 · Ascensor junto a taquilla norte",av:"Tiempo de transbordo: ~4 min"}},
+    {tp:"m",st:"Gran Vía",dt:"Línea 1 · 1 parada"},
+    {tp:"m",st:"Tribunal",dt:"Línea 1 · 2 paradas"},
+    {tp:"m",st:"Alonso Martínez",dt:"Línea 1 · 3 paradas"},
+    {tp:"m",st:"Rubén Darío",dt:"Línea 1 · 4 paradas"},
+    {tp:"m",st:"Gregorio Marañón",dt:"Línea 1 · 5 paradas"},
+    {tp:"m",st:"Concha Espina",dt:"Línea 1 · 6 paradas"},
+    {tp:"m",st:"Cruz del Rayo",dt:"Línea 1 · 7 paradas"},
+    {tp:"m",st:"Prosperidad",dt:"Línea 1 · 8 paradas"},
+    {tp:"m",st:"Ciudad Jardín",dt:"Línea 1 · 9 paradas"},
+    {tp:"m",st:"Arturo Soria",dt:"Línea 1 · 10 paradas"},
+    {tp:"m",st:"Esperanza",dt:"Línea 1 · 11 paradas"},
+    {tp:"m",st:"Hortaleza",dt:"Línea 1 · 12 paradas"},
+    {tp:"e",st:"Pinar de Chamartín",dt:"Línea 1 · Destino final\nSalida por ascensor — Calle Arturo Soria"}
+  ]},
+  {n:"Chamartín",ls:["L1","L10"],t:28,pois:[{c:'h',n:"Clínica Quirón",d:"500 m"},{c:'f',n:"Farmacia Norte",d:"80 m"},{c:'s',n:"C.C. La Vaguada",d:"2 km"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Pasillo 'Correspondencia L1' — ascensor disponible",dir:"Línea 1 · Dirección Pinar de Chamartín",and:"Planta -2 · Ascensor al fondo del andén",av:"Tiempo de transbordo: ~4 min"}},
+    {tp:"m",st:"Gran Vía",dt:"Línea 1 · 1 parada"},
+    {tp:"m",st:"Tribunal",dt:"Línea 1 · 2 paradas"},
+    {tp:"m",st:"Alonso Martínez",dt:"Línea 1 · 3 paradas"},
+    {tp:"m",st:"Rubén Darío",dt:"Línea 1 · 4 paradas"},
+    {tp:"m",st:"Gregorio Marañón",dt:"Línea 1 · 5 paradas"},
+    {tp:"e",st:"Chamartín",dt:"Línea 1 · Destino\nSalida por ascensor — Agustín de Foxá"}
+  ]},
+  {n:"Valdecarros",ls:["L1"],t:38,pois:[{c:'s',n:"Mercadona Vallecas",d:"300 m"},{c:'f',n:"Farmacia Vallecas",d:"150 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Siga 'Correspondencia L1' — ascensor disponible",dir:"Línea 1 · Dirección Valdecarros",and:"Planta -2 · Ascensor lateral",av:"~4 min de transbordo"}},
+    {tp:"m",st:"Tirso de Molina",dt:"Línea 1"},
+    {tp:"m",st:"Antón Martín",dt:"Línea 1"},
+    {tp:"m",st:"Atocha",dt:"Línea 1"},
+    {tp:"m",st:"Atocha Renfe",dt:"Línea 1"},
+    {tp:"m",st:"Méndez Álvaro",dt:"Línea 1"},
+    {tp:"m",st:"Pacífico",dt:"Línea 1"},
+    {tp:"m",st:"Puente de Vallecas",dt:"Línea 1"},
+    {tp:"m",st:"Nueva Numancia",dt:"Línea 1"},
+    {tp:"m",st:"Portazgo",dt:"Línea 1"},
+    {tp:"m",st:"Buenos Aires",dt:"Línea 1"},
+    {tp:"e",st:"Valdecarros",dt:"Línea 1 · Destino final\nSalida por ascensor"}
+  ]},
+  {n:"Atocha Renfe",ls:["L1"],t:16,pois:[{c:'h',n:"Hospital 12 de Octubre",d:"1,1 km"},{c:'f',n:"Farmacia Atocha",d:"100 m"},{c:'r',n:"Jardín Botánico",d:"400 m"},{c:'s',n:"Mercadona Delicias",d:"800 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Siga 'Correspondencia L1' — ascensor en pasillo principal",dir:"Línea 1 · Dirección Valdecarros",and:"Planta -2 · Ascensor junto a taquilla",av:"~4 min"}},
+    {tp:"m",st:"Tirso de Molina",dt:"Línea 1 · 1 parada"},
+    {tp:"m",st:"Antón Martín",dt:"Línea 1 · 2 paradas"},
+    {tp:"m",st:"Atocha",dt:"Línea 1 · 3 paradas"},
+    {tp:"e",st:"Atocha Renfe",dt:"Línea 1 · Destino\nSalida por ascensor — Paseo del Prado"}
+  ]},
+
+  // LÍNEA 2
+  {n:"Las Rosas",ls:["L2"],t:34,pois:[{c:'s',n:"Supermercado Las Rosas",d:"200 m"},{c:'f',n:"Farmacia Ventas",d:"300 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L2",ti:{asc:"Pasillo 'Correspondencia L2' — ascensor nivel -1",dir:"Línea 2 · Dirección Las Rosas",and:"Planta -1 · Ascensor junto a máquinas de billetes",av:"~5 min"}},
+    {tp:"m",st:"Banco de España",dt:"Línea 2 · 1 parada"},
+    {tp:"m",st:"Retiro",dt:"Línea 2 · 2 paradas"},
+    {tp:"m",st:"Príncipe de Vergara",dt:"Línea 2 · 3 paradas"},
+    {tp:"m",st:"Goya",dt:"Línea 2 · 4 paradas"},
+    {tp:"m",st:"Lista",dt:"Línea 2 · 5 paradas"},
+    {tp:"m",st:"Diego de León",dt:"Línea 2 · 6 paradas"},
+    {tp:"m",st:"Ventas",dt:"Línea 2 · 7 paradas"},
+    {tp:"m",st:"Ciudad Lineal",dt:"Línea 2 · 8 paradas"},
+    {tp:"m",st:"Suanzes",dt:"Línea 2 · 9 paradas"},
+    {tp:"e",st:"Las Rosas",dt:"Línea 2 · Destino\nSalida por ascensor"}
+  ]},
+  {n:"Retiro",ls:["L2","L9"],t:20,pois:[{c:'r',n:"Parque del Retiro",d:"200 m"},{c:'f',n:"Farmacia O'Donnell",d:"150 m"},{c:'h',n:"H. Gregorio Marañón",d:"900 m"},{c:'p',n:"Policía Municipal",d:"500 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"m",st:"Lavapiés",dt:"Línea 3 · 1 parada"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L2",ti:{asc:"Siga 'Correspondencia L2' — ascensor en corredor central",dir:"Línea 2 · Dirección Las Rosas",and:"Planta -1 · Ascensor lateral disponible",av:"~5 min"}},
+    {tp:"m",st:"Banco de España",dt:"Línea 2 · 1 parada"},
+    {tp:"e",st:"Retiro",dt:"Línea 2 · Destino\nSalida por ascensor — Puerta de Alcalá"}
+  ]},
+
+  // LÍNEA 3
+  {n:"Lavapiés",ls:["L3"],t:4,pois:[{c:'f',n:"Farmacia Lavapiés",d:"60 m"},{c:'s',n:"Mercado de San Fernando",d:"200 m"},{c:'r',n:"Plaza de Lavapiés",d:"100 m"},{c:'h',n:"Centro Salud Lavapiés",d:"300 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"e",st:"Lavapiés",dt:"Línea 3 · 1 parada (2 min)\nSalida por ascensor — Plaza de Lavapiés"}
+  ]},
+  {n:"Sol",ls:["L1","L2","L3"],t:8,pois:[{c:'f',n:"Farmacia Plaza Sol",d:"50 m"},{c:'h',n:"Centro Salud Palacio",d:"600 m"},{c:'p',n:"Comisaría Centro",d:"300 m"},{c:'s',n:"El Corte Inglés",d:"200 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"m",st:"Lavapiés",dt:"Línea 3 · 1 parada"},
+    {tp:"e",st:"Sol",dt:"Línea 3 · Destino\nSalida por ascensor — Calle del Carmen"}
+  ]},
+  {n:"Callao",ls:["L3","L5"],t:10,pois:[{c:'s',n:"El Corte Inglés Callao",d:"50 m"},{c:'f',n:"Farmacia Gran Vía",d:"180 m"},{c:'r',n:"Plaza de Callao",d:"0 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"m",st:"Lavapiés",dt:"Línea 3 · 1 parada"},
+    {tp:"m",st:"Sol",dt:"Línea 3 · 2 paradas"},
+    {tp:"e",st:"Callao",dt:"Línea 3 · Destino\nSalida por ascensor — Gran Vía / Callao"}
+  ]},
+  {n:"Plaza España",ls:["L3","L10"],t:14,pois:[{c:'r',n:"Jardines de Sabatini",d:"400 m"},{c:'f',n:"Farmacia Gran Vía",d:"200 m"},{c:'h',n:"Centro Médico Galileo",d:"700 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"m",st:"Lavapiés",dt:"L3 · 1 parada"},{tp:"m",st:"Sol",dt:"L3 · 2 paradas"},{tp:"m",st:"Callao",dt:"L3 · 3 paradas"},
+    {tp:"e",st:"Plaza España",dt:"Línea 3 · Destino\nSalida por ascensor — Gran Vía"}
+  ]},
+  {n:"Moncloa",ls:["L3","L6"],t:18,pois:[{c:'r',n:"Parque del Oeste",d:"300 m"},{c:'h',n:"Hospital de La Paz",d:"1,2 km"},{c:'f',n:"Farmacia Moncloa",d:"120 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"m",st:"Lavapiés",dt:"L3"},{tp:"m",st:"Sol",dt:"L3"},{tp:"m",st:"Callao",dt:"L3"},{tp:"m",st:"Plaza España",dt:"L3"},
+    {tp:"e",st:"Moncloa",dt:"Línea 3 · Destino final\nSalida por ascensor — Intercambiador de Moncloa"}
+  ]},
+  {n:"Legazpi",ls:["L3","L6"],t:12,pois:[{c:'h',n:"H. Doce de Octubre",d:"1,5 km"},{c:'f',n:"Farmacia Orcasitas",d:"200 m"},{c:'r',n:"Madrid Río",d:"400 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Villaverde Alto\nAscensor hasta el andén"},
+    {tp:"m",st:"Delicias",dt:"Línea 3 · 1 parada"},
+    {tp:"e",st:"Legazpi",dt:"Línea 3 · Destino\nSalida por ascensor — Madrid Río"}
+  ]},
+  {n:"Villaverde Alto",ls:["L3"],t:24,pois:[{c:'s',n:"Mercadona Villaverde",d:"300 m"},{c:'f',n:"Farmacia Villaverde",d:"100 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Villaverde Alto\nAscensor hasta el andén"},
+    {tp:"m",st:"Delicias",dt:"L3"},{tp:"m",st:"Legazpi",dt:"L3"},{tp:"m",st:"Oporto",dt:"L3"},{tp:"m",st:"Opañel",dt:"L3"},
+    {tp:"m",st:"Central de Autobuses",dt:"L3"},{tp:"m",st:"Pradolongo",dt:"L3"},{tp:"m",st:"Pradolongo",dt:"L3"},
+    {tp:"e",st:"Villaverde Alto",dt:"Línea 3 · Destino final\nSalida por ascensor"}
+  ]},
+
+  // LÍNEA 4
+  {n:"Argüelles",ls:["L3","L4","L6"],t:20,pois:[{c:'h',n:"Hospital La Paz",d:"1,5 km"},{c:'f',n:"Farmacia Argüelles",d:"100 m"},{c:'r',n:"Parque del Oeste",d:"600 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor hasta el andén"},
+    {tp:"m",st:"Lavapiés",dt:"L3"},{tp:"m",st:"Sol",dt:"L3"},{tp:"m",st:"Callao",dt:"L3"},{tp:"m",st:"Plaza España",dt:"L3"},
+    {tp:"t",st:"Moncloa",dt:"Transbordo L3 → L6",ti:{asc:"Siga 'Correspondencia L6' — ascensor en intercambiador planta 0",dir:"Línea 6 · Circular (dirección Laguna)",and:"Ascensor disponible en todos los accesos",av:"~5 min"}},
+    {tp:"e",st:"Argüelles",dt:"Línea 6 · 1 parada\nSalida por ascensor — Paseo del Pintor Rosales"}
+  ]},
+  {n:"Parque de Santa María",ls:["L4"],t:38,pois:[{c:'r',n:"Parque Juan Carlos I",d:"400 m"},{c:'f',n:"Farmacia Hortaleza",d:"200 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L2",ti:{asc:"Pasillo 'Correspondencia L2' — ascensor planta -1",dir:"Línea 2 · Dirección Las Rosas",and:"Planta -1 · Ascensor disponible",av:"~5 min"}},
+    {tp:"m",st:"Banco de España",dt:"L2"},{tp:"m",st:"Retiro",dt:"L2"},{tp:"m",st:"Príncipe de Vergara",dt:"L2"},
+    {tp:"t",st:"Goya",dt:"Transbordo L2 → L4",ti:{asc:"Siga señal 'L4' — ascensor en planta -1",dir:"Línea 4 · Dirección Pinar de Chamartín",and:"Planta -2 · Ascensor al fondo andén",av:"~4 min"}},
+    {tp:"m",st:"Lista",dt:"L4"},{tp:"m",st:"Diego de León",dt:"L4"},{tp:"m",st:"Prosperidad",dt:"L4"},
+    {tp:"m",st:"Alfonso XIII",dt:"L4"},{tp:"m",st:"Arturo Soria",dt:"L4"},{tp:"m",st:"Esperanza",dt:"L4"},
+    {tp:"e",st:"Parque de Santa María",dt:"Línea 4 · Destino\nSalida por ascensor"}
+  ]},
+
+  // LÍNEA 5
+  {n:"Alameda de Osuna",ls:["L5"],t:40,pois:[{c:'h',n:"Hospital de La Zarzuela",d:"2 km"},{c:'f',n:"Farmacia Aeropuerto",d:"500 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Correspondencia L1 — ascensor disponible",dir:"Línea 1 · Dirección Pinar de Chamartín",and:"Planta -2 · Ascensor norte",av:"~4 min"}},
+    {tp:"t",st:"Callao",dt:"Transbordo L1 → L5",ti:{asc:"Pasillo 'Correspondencia L5' — ascensor planta 0",dir:"Línea 5 · Dirección Alameda de Osuna",and:"Planta -1 · Ascensor junto a taquilla",av:"~4 min"}},
+    {tp:"m",st:"Gran Vía",dt:"L5"},{tp:"m",st:"Chueca",dt:"L5"},{tp:"m",st:"Alonso Martínez",dt:"L5"},
+    {tp:"m",st:"Rubén Darío",dt:"L5"},{tp:"m",st:"Núñez de Balboa",dt:"L5"},{tp:"m",st:"Diego de León",dt:"L5"},
+    {tp:"m",st:"Ventas",dt:"L5"},{tp:"m",st:"El Carmen",dt:"L5"},{tp:"m",st:"Quintana",dt:"L5"},
+    {tp:"m",st:"Ciudad Lineal",dt:"L5"},{tp:"m",st:"Suanzes",dt:"L5"},{tp:"m",st:"Las Musas",dt:"L5"},
+    {tp:"e",st:"Alameda de Osuna",dt:"Línea 5 · Destino\nSalida por ascensor — Aeropuerto"}
+  ]},
+  {n:"Casa de Campo",ls:["L5","L10"],t:22,pois:[{c:'r',n:"Parque Casa de Campo",d:"100 m"},{c:'h',n:"H. Fundación Jiménez Díaz",d:"2 km"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Callao",dt:"Transbordo L3 → L5",ti:{asc:"Correspondencia L5 — ascensor planta 0",dir:"Línea 5 · Dirección Casa de Campo",and:"Planta -1 · Ascensor disponible",av:"~4 min"}},
+    {tp:"m",st:"Ópera",dt:"L5"},{tp:"m",st:"La Latina",dt:"L5"},{tp:"m",st:"Puerta de Toledo",dt:"L5"},
+    {tp:"m",st:"Pirámides",dt:"L5"},{tp:"m",st:"Marqués de Vadillo",dt:"L5"},{tp:"m",st:"Urgel",dt:"L5"},
+    {tp:"m",st:"Oporto",dt:"L5"},{tp:"m",st:"Vista Alegre",dt:"L5"},{tp:"m",st:"Carabanchel",dt:"L5"},
+    {tp:"m",st:"Eugenia de Montijo",dt:"L5"},{tp:"m",st:"Empalme",dt:"L5"},{tp:"m",st:"Aluche",dt:"L5"},
+    {tp:"e",st:"Casa de Campo",dt:"Línea 5 · Destino\nSalida por ascensor"}
+  ]},
+  {n:"Ópera",ls:["L2","L5"],t:12,pois:[{c:'h',n:"Hospital La Princesa",d:"1,2 km"},{c:'f',n:"Farmacia Mayor",d:"100 m"},{c:'r',n:"Plaza de Oriente",d:"200 m"},{c:'p',n:"Policía Palacio Real",d:"300 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Callao",dt:"Transbordo L3 → L5",ti:{asc:"Correspondencia L5 — ascensor junto a salida Callao",dir:"Línea 5 · Dirección Casa de Campo",and:"Planta -1 · Ascensor lateral",av:"~4 min"}},
+    {tp:"e",st:"Ópera",dt:"Línea 5 · 1 parada\nSalida por ascensor — Calle del Arenal"}
+  ]},
+
+  // LÍNEA 6 (CIRCULAR)
+  {n:"Nuevos Ministerios",ls:["L6","L8","L10"],t:24,pois:[{c:'h',n:"Hospital La Paz",d:"800 m"},{c:'f',n:"Farmacia Castellana",d:"100 m"},{c:'p',n:"Delegación del Gobierno",d:"300 m"},{c:'s',n:"C.C. Azca",d:"500 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Correspondencia L1 — ascensor corredor norte",dir:"Línea 1 · Dirección Pinar de Chamartín",and:"Planta -2 · Ascensor al fondo",av:"~4 min"}},
+    {tp:"t",st:"Gregorio Marañón",dt:"Transbordo L1 → L10",ti:{asc:"Correspondencia L10 — ascensor central del intercambiador",dir:"Línea 10 · Dirección Tres Olivos",and:"Planta -3 · Ascensor disponible",av:"~5 min"}},
+    {tp:"e",st:"Nuevos Ministerios",dt:"Línea 10 · 1 parada\nSalida por ascensor — Paseo de la Castellana"}
+  ]},
+  {n:"Cuatro Caminos",ls:["L1","L2","L6"],t:20,pois:[{c:'h',n:"Hospital Gregorio Marañón",d:"1 km"},{c:'f',n:"Farmacia Bravo Murillo",d:"100 m"},{c:'s',n:"Mercadona Tetuán",d:"400 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Correspondencia L1 — ascensor disponible",dir:"Línea 1 · Dirección Pinar de Chamartín",and:"Planta -2",av:"~4 min"}},
+    {tp:"m",st:"Gran Vía",dt:"L1"},{tp:"m",st:"Tribunal",dt:"L1"},{tp:"m",st:"Alonso Martínez",dt:"L1"},
+    {tp:"t",st:"Cuatro Caminos",dt:"Transbordo L1 (llegada)\nSalida accesible disponible",ti:{asc:"Ascensor disponible en estación",dir:"Fin de trayecto en L1",and:"Salida por ascensor",av:"Sin transbordo necesario"}},
+    {tp:"e",st:"Cuatro Caminos",dt:"Línea 1 · Destino\nSalida por ascensor — Bravo Murillo"}
+  ]},
+
+  // LÍNEA 7
+  {n:"Hospital del Henares",ls:["L7"],t:55,pois:[{c:'h',n:"Hospital Universitario del Henares",d:"300 m"},{c:'f',n:"Farmacia Coslada",d:"200 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Correspondencia L1 — ascensor pasillo principal",dir:"Línea 1 · Dirección Pinar de Chamartín",and:"Planta -2",av:"~4 min"}},
+    {tp:"t",st:"Callao",dt:"Transbordo L1 → L5",ti:{asc:"Correspondencia L5 — ascensor planta 0",dir:"Línea 5 · Dirección Alameda de Osuna",and:"Planta -1",av:"~4 min"}},
+    {tp:"t",st:"Estadio Olímpico",dt:"Transbordo L5 → L7",ti:{asc:"Correspondencia L7 — ascensor disponible en planta 0",dir:"Línea 7 · Dirección Hospital del Henares",and:"Planta -1 · Ascensor lateral",av:"~5 min"}},
+    {tp:"m",st:"San Fernando",dt:"L7"},{tp:"m",st:"Jarama",dt:"L7"},
+    {tp:"e",st:"Hospital del Henares",dt:"Línea 7 · Destino\nSalida por ascensor — Hospital"}
+  ]},
+  {n:"Estadio Olímpico",ls:["L5","L7"],t:30,pois:[{c:'r',n:"Estadio Wanda Metropolitano",d:"400 m"},{c:'h',n:"Centro Médico Barajas",d:"800 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Callao",dt:"Transbordo L3 → L5",ti:{asc:"Correspondencia L5 — ascensor junto a salida",dir:"Línea 5 · Dirección Alameda de Osuna",and:"Planta -1",av:"~4 min"}},
+    {tp:"m",st:"Gran Vía",dt:"L5"},{tp:"m",st:"Chueca",dt:"L5"},{tp:"m",st:"Alonso Martínez",dt:"L5"},
+    {tp:"m",st:"Rubén Darío",dt:"L5"},{tp:"m",st:"Núñez de Balboa",dt:"L5"},{tp:"m",st:"Diego de León",dt:"L5"},
+    {tp:"m",st:"Ventas",dt:"L5"},{tp:"m",st:"El Carmen",dt:"L5"},{tp:"m",st:"Quintana",dt:"L5"},
+    {tp:"m",st:"Ciudad Lineal",dt:"L5"},{tp:"m",st:"Suanzes",dt:"L5"},{tp:"m",st:"Las Musas",dt:"L5"},
+    {tp:"e",st:"Estadio Olímpico",dt:"Línea 5 · Destino\nSalida por ascensor — Wanda Metropolitano"}
+  ]},
+
+  // LÍNEA 8 (AEROPUERTO)
+  {n:"Aeropuerto T4",ls:["L8"],t:42,pois:[{c:'h',n:"Enfermería Aeropuerto T4",d:"200 m"},{c:'f',n:"Farmacia T4",d:"300 m"},{c:'p',n:"Policía Aduanas",d:"100 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Correspondencia L1 — ascensor disponible",dir:"Línea 1 · Dirección Pinar de Chamartín",and:"Planta -2",av:"~4 min"}},
+    {tp:"t",st:"Nuevos Ministerios",dt:"Transbordo L1 → L8",ti:{asc:"Siga 'Aeropuerto / L8' — ascensor al intercambiador",dir:"Línea 8 · Dirección Aeropuerto T4",and:"Planta -1 · Ascensor lateral",av:"~6 min"}},
+    {tp:"m",st:"Colombia",dt:"L8"},{tp:"m",st:"Pinar de Chamartín",dt:"L8"},
+    {tp:"m",st:"Aeropuerto T1-T2-T3",dt:"L8"},
+    {tp:"e",st:"Aeropuerto T4",dt:"Línea 8 · Destino\nSalida por ascensor — Terminal 4"}
+  ]},
+  {n:"Aeropuerto T1-T2-T3",ls:["L8"],t:38,pois:[{c:'h',n:"Enfermería Aeropuerto",d:"100 m"},{c:'f',n:"Farmacia Terminales",d:"200 m"},{c:'p',n:"Policía Nacional",d:"150 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Correspondencia L1 — ascensor disponible",dir:"Línea 1 · Dirección Pinar de Chamartín",and:"Planta -2",av:"~4 min"}},
+    {tp:"t",st:"Nuevos Ministerios",dt:"Transbordo L1 → L8",ti:{asc:"Siga 'Aeropuerto / L8' — ascensor intercambiador",dir:"Línea 8 · Dirección Aeropuerto T4",and:"Planta -1",av:"~6 min"}},
+    {tp:"m",st:"Colombia",dt:"L8"},{tp:"m",st:"Pinar de Chamartín",dt:"L8"},
+    {tp:"e",st:"Aeropuerto T1-T2-T3",dt:"Línea 8 · Destino\nSalida por ascensor — Terminales 1/2/3"}
+  ]},
+
+  // LÍNEA 9
+  {n:"Arganda del Rey",ls:["L9"],t:55,pois:[{c:'h',n:"Hospital del Sureste",d:"1 km"},{c:'s',n:"C.C. Arganda",d:"500 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L2",ti:{asc:"Correspondencia L2 — ascensor nivel -1",dir:"Línea 2 · Dirección Las Rosas",and:"Planta -1 · Ascensor disponible",av:"~5 min"}},
+    {tp:"t",st:"Príncipe de Vergara",dt:"Transbordo L2 → L9",ti:{asc:"Correspondencia L9 — ascensor pasillo central",dir:"Línea 9 · Dirección Arganda del Rey",and:"Planta -2 · Ascensor junto a taquilla",av:"~5 min"}},
+    {tp:"m",st:"Ibiza",dt:"L9"},{tp:"m",st:"Sainz de Baranda",dt:"L9"},{tp:"m",st:"Pacífico",dt:"L9"},
+    {tp:"m",st:"Puente de Vallecas",dt:"L9"},{tp:"m",st:"Nueva Numancia",dt:"L9"},
+    {tp:"m",st:"Rivas Urbanizaciones",dt:"L9"},{tp:"m",st:"Rivas Vaciamadrid",dt:"L9"},
+    {tp:"e",st:"Arganda del Rey",dt:"Línea 9 · Destino\nSalida por ascensor"}
+  ]},
+
+  // LÍNEA 10
+  {n:"Tres Olivos",ls:["L10"],t:45,pois:[{c:'h',n:"Hospital La Paz",d:"1,5 km"},{c:'f',n:"Farmacia Las Tablas",d:"200 m"},{c:'r',n:"Parque Las Tablas",d:"300 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Moncloa\nAscensor al andén"},
+    {tp:"t",st:"Sol",dt:"Transbordo L3 → L1",ti:{asc:"Correspondencia L1 — ascensor disponible",dir:"Línea 1 · Dirección Pinar de Chamartín",and:"Planta -2",av:"~4 min"}},
+    {tp:"t",st:"Gregorio Marañón",dt:"Transbordo L1 → L10",ti:{asc:"Correspondencia L10 — ascensor central intercambiador",dir:"Línea 10 · Dirección Tres Olivos",and:"Planta -3 · Ascensor disponible",av:"~5 min"}},
+    {tp:"m",st:"Begoña",dt:"L10"},{tp:"m",st:"Fuencarral",dt:"L10"},
+    {tp:"m",st:"Montecarmelo",dt:"L10"},{tp:"m",st:"Las Tablas",dt:"L10"},
+    {tp:"e",st:"Tres Olivos",dt:"Línea 10 · Destino\nSalida por ascensor"}
+  ]},
+
+  // LÍNEA 11
+  {n:"Las Margaritas-Universidad Rey Juan Carlos",ls:["L11"],t:50,pois:[{c:'h',n:"Hospital Universitario Rey Juan Carlos",d:"500 m"},{c:'f',n:"Farmacia Móstoles",d:"300 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Villaverde Alto\nAscensor al andén"},
+    {tp:"m",st:"Delicias",dt:"L3"},{tp:"m",st:"Legazpi",dt:"L3"},{tp:"m",st:"Oporto",dt:"L3"},
+    {tp:"m",st:"Opañel",dt:"L3"},{tp:"m",st:"Central de Autobuses",dt:"L3"},
+    {tp:"t",st:"La Peseta",dt:"Transbordo L3 → L11",ti:{asc:"Correspondencia L11 — ascensor disponible en intercambiador",dir:"Línea 11 · Dirección Las Margaritas",and:"Planta -1 · Ascensor lateral",av:"~4 min"}},
+    {tp:"m",st:"Pan Bendito",dt:"L11"},{tp:"m",st:"Abrantes",dt:"L11"},
+    {tp:"e",st:"Las Margaritas-Universidad Rey Juan Carlos",dt:"Línea 11 · Destino\nSalida por ascensor — Hospital"}
+  ]},
+
+  // LÍNEA 12 (METROSUR)
+  {n:"Móstoles Central",ls:["L12"],t:48,pois:[{c:'h',n:"H. de Móstoles",d:"600 m"},{c:'s',n:"C.C. Xanadú",d:"3 km"},{c:'f',n:"Farmacia Móstoles",d:"150 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Villaverde Alto\nAscensor al andén"},
+    {tp:"m",st:"Delicias",dt:"L3"},{tp:"m",st:"Legazpi",dt:"L3"},
+    {tp:"t",st:"Oporto",dt:"Transbordo L3 → L5",ti:{asc:"Correspondencia L5 — ascensor disponible",dir:"Línea 5 · Dirección Casa de Campo",and:"Planta -1",av:"~4 min"}},
+    {tp:"m",st:"Urgel",dt:"L5"},{tp:"m",st:"Carabanchel",dt:"L5"},
+    {tp:"t",st:"Eugenia de Montijo",dt:"Transbordo L5 → L12 (MetroSur)",ti:{asc:"Correspondencia MetroSur — ascensor al intercambiador",dir:"Línea 12 · Dirección Móstoles Central",and:"Planta -1 · Ascensor central",av:"~5 min"}},
+    {tp:"m",st:"Pradillo",dt:"L12"},{tp:"m",st:"Hospital de Móstoles",dt:"L12"},
+    {tp:"e",st:"Móstoles Central",dt:"Línea 12 · Destino\nSalida por ascensor — Centro de Móstoles"}
+  ]},
+  {n:"Getafe Central",ls:["L12"],t:50,pois:[{c:'h',n:"Hospital de Getafe",d:"800 m"},{c:'p',n:"Policía Local Getafe",d:"300 m"},{c:'f',n:"Farmacia Getafe",d:"200 m"}],steps:[
+    {tp:"s",st:"Embajadores",dt:"Línea 3 · Dirección Villaverde Alto\nAscensor al andén"},
+    {tp:"m",st:"Delicias",dt:"L3"},{tp:"m",st:"Legazpi",dt:"L3"},
+    {tp:"t",st:"Oporto",dt:"Transbordo L3 → L5",ti:{asc:"Correspondencia L5 — ascensor disponible",dir:"Línea 5",and:"Planta -1",av:"~4 min"}},
+    {tp:"t",st:"Eugenia de Montijo",dt:"Transbordo L5 → L12",ti:{asc:"Correspondencia MetroSur — ascensor intercambiador",dir:"Línea 12 · Dirección Getafe Central",and:"Planta -1",av:"~5 min"}},
+    {tp:"m",st:"Joaquín Vilumbrales",dt:"L12"},{tp:"m",st:"Parque Lisboa",dt:"L12"},
+    {tp:"e",st:"Getafe Central",dt:"Línea 12 · Destino\nSalida por ascensor — Centro de Getafe"}
+  ]},
+];
+
+// ─── BUSCADOR ───
+const inp = document.getElementById('sInp');
+const dd = document.getElementById('sDd');
+let sel = null;
+
+inp.addEventListener('input', function(){
+  const q = this.value.trim().toLowerCase();
+  dd.innerHTML = '';
+  if(q.length < 2){ dd.classList.remove('open'); return; }
+  const f = ESTACIONES.filter(e => e.n.toLowerCase().includes(q));
+  if(!f.length){ dd.classList.remove('open'); return; }
+  f.slice(0,12).forEach(e => {
+    const el = document.createElement('div');
+    el.className = 'dd-item';
+    const pills = e.ls.map(l=>`<span class="dd-line" style="background:${lc(l)};color:${ltxt(l)}">${l}</span>`).join('');
+    el.innerHTML = `<span class="dd-name">${e.n}</span>${pills}`;
+    el.onclick = () => pick(e);
+    dd.appendChild(el);
+  });
+  dd.classList.add('open');
+});
+
+document.addEventListener('click', e => { if(!e.target.closest('.search-wrap')) dd.classList.remove('open'); });
+
+function pick(e){
+  sel = e;
+  dd.classList.remove('open');
+  inp.value = e.n;
+  const sd = document.getElementById('selDest');
+  sd.classList.add('show');
+  document.getElementById('sdNom').textContent = e.n + ' · ' + e.ls.join('/');
+}
+
+// ─── CALCULAR RUTA ───
+function calcRuta(){
+  if(!sel) return;
+  const s = sel;
+  document.getElementById('rTit').textContent = 'Embajadores → ' + s.n;
+  document.getElementById('rTm').textContent = '~' + s.t + ' min';
+
+  const div = document.getElementById('stepsDiv');
+  div.innerHTML = '';
+
+  s.steps.forEach((step, i) => {
+    const isLast = i === s.steps.length - 1;
+    const el = document.createElement('div');
+    el.className = 'step';
+
+    let dotCls = 'dot';
+    let dotLbl = '·';
+    if(step.tp==='s'){ dotCls+=' s'; dotLbl='A'; }
+    else if(step.tp==='e'){ dotCls+=' e'; dotLbl='B'; }
+    else if(step.tp==='t'){ dotCls+=' t'; dotLbl='⇄'; }
+    else { dotCls+=' m'; dotLbl='●'; }
+
+    const nextIsTransfer = !isLast && s.steps[i+1] && s.steps[i+1].tp === 't';
+    const connCls = (step.tp==='t' || nextIsTransfer) ? 'conector tc' : 'conector';
+
+    let tcHTML = '';
+    if(step.tp==='t' && step.ti){
+      const ti = step.ti;
+      tcHTML = `<div class="transfer-card">
+        <div class="tc-head">Instrucciones de transbordo</div>
+        <div class="tc-fila">${tcSVG('asc')} ${ti.asc}</div>
+        <div class="tc-fila">${tcSVG('dir')} ${ti.dir}</div>
+        <div class="tc-fila">${tcSVG('and')} ${ti.and}</div>
+        <div class="tc-fila">${tcSVG('i')} ${ti.av}</div>
+      </div>`;
+    }
+
+    const detHTML = step.dt.replace(/\n/g,'<br>');
+
+    el.innerHTML = `
+      <div class="step-izq">
+        <div class="${dotCls}">${dotLbl}</div>
+        ${!isLast ? `<div class="${connCls}"></div>` : ''}
+      </div>
+      <div class="step-cuerpo${isLast?' last':''}">
+        <div class="step-nom">${step.st}</div>
+        <div class="step-det">${detHTML}</div>
+        ${tcHTML}
+      </div>
+    `;
+    div.appendChild(el);
+  });
+
+  // POIS destino
+  if(s.pois && s.pois.length){
+    const dp = document.getElementById('destPois');
+    const dl = document.getElementById('dpList');
+    dl.innerHTML = '';
+    s.pois.forEach(p => {
+      const r = document.createElement('div');
+      r.className = 'dp-row';
+      r.innerHTML = `<div class="dp-ico">${POIS_ICONS[p.c]||POIS_ICONS.r}</div><div class="dp-nom">${p.n}</div><div class="dp-dis">${p.d}</div>`;
+      dl.appendChild(r);
+    });
+    dp.style.display = 'block';
+  }
+
+  const rs = document.getElementById('rutaSec');
+  rs.classList.add('visible');
+  rs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
